@@ -1,0 +1,4 @@
+en.txt, ru.txt, uk.txt: filtered and truncated en_full.txt, ru_full.txt, uk_full.txt
+FrequencyWords by Hermit Dave, OpenSubtitles 2018
+https://github.com/hermitdave/FrequencyWords/tree/master/content/2018
+Licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/

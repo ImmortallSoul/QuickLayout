@@ -1,0 +1,11 @@
+/bin/
+/obj/
+/dist/
+/app/
+/staging/
+/backup-*/
+/Settings/
+/Data/custom.txt
+/*_full.txt
+/.vs/
+*.user
