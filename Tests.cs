@@ -99,6 +99,37 @@ static class Tests
         }
         if (Type("Hfpvthb ",En)!="Размеры " || Type("розміри ",Uk)!="розміри " ||
             Type("ыыв ",Ru)!="ssd " || Type("ssd ",En)!="ssd ") return 215;
+        foreach (var word in new[]{"I've","I'm","it.","me,","at.","fps.","FHD","VRR","KBM","Gbps","...","\"It"})
+            if (Convert(word+" ",En)!=null) return 216;
+        foreach (int layout in new[]{Ru,Uk})
+        {
+            foreach (var word in new[]{"мы","ми","шт","ру","ин","ше","ш","Ш","это","її","не","я","ссд","шт.","язык","клуб","друг"})
+                if (Convert(word+" ",layout)!=null) return 217;
+            foreach (var (wrong,right) in new[]{("Руддщб","Hello,"),("Рш","Hi"),("Ьн","My"),
+                ("РУДДЩЮ","HELLO."),("Ещ","To"),("Руддщ","Hello")})
+                if (Convert(wrong+" ",layout)!=new Correction(right+" ",En)) return 218;
+            if (Convert("ща ",layout)!=null || Convert("эпоха рун ",layout)!=null ||
+                Convert("one ща ",layout)!=new Correction("of ",En) ||
+                Convert("in еру ",layout)!=new Correction("the ",En)) return 221;
+            if (SpaceEdit("Ш рфму ",layout,layout,true)!=new Edit(7,"I have ",En)) return 219;
+        }
+        if (Manual("Руддщ Цщкдв?",Ru)!=new Correction("Hello World?",En) ||
+            Manual("Руддщ Ж 3.14",Ru)!=new Correction("Hello : 3.14",En) ||
+            Manual("реезыЖ..учфьздующкп.ф",Ru)!=new Correction("https://example.org/a",En) ||
+            Manual("Руддщб цщкдв!",Ru)!=new Correction("Hello, world!",En)) return 220;
+        if (Manual("Рщц ьгср, ;250",Ru)!=new Correction("How much? $250",En) ||
+            Manual("Руддщ, цщкдв.",Ru)!=new Correction("Hello, world.",En) ||
+            Manual("Руддщ 3.14 12,75 21:30",Ru)!=new Correction("Hello 3.14 12,75 21:30",En) ||
+            Manual("Руддщ https://example.org",Ru)!=new Correction("Hello https://example.org",En)) return 222;
+        foreach (int layout in new[]{Ru,Uk})
+            if(Convert("Рш! ",layout)!=new Correction("Hi! ",En) ||
+               Convert("Ш’ь ",layout)!=new Correction("I’m ",En) ||
+               Convert("Рун ",layout)!=new Correction("Hey ",En) ||
+               Convert("это Рун ",layout)!=null || Convert("шт. ",layout)!=null) return 223;
+        if (Manual("реезыЖ..учфьздующкп.ф,ч=1?и=2",Ru)!=new Correction("https://example.org/a?x=1&b=2",En) ||
+            Manual("Руддщ, цщкдв?  Рщц фку нщг,",Ru)!=new Correction("Hello, world?  How are you?",En) ||
+            Manual("Руддщ 3.14 https://example.org/?q=3&v=4",Ru)!=new Correction("Hello 3.14 https://example.org/?q=3&v=4",En))
+            return 224;
         if (Type("однако привет",Ru)!="однако привет" || Type("ТОМУ так",Uk)!="ТОМУ так") return 100;
         if (Type("Кстати привет",Ru)!="Кстати, привет") return 101;
         if (Type("До речі привіт",Uk)!="До речі, привіт") return 103;

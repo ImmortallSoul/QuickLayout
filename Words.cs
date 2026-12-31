@@ -143,6 +143,60 @@ static class Words
         "faq","btw","idk","imo","imho","asap","dm","pm","pls","thx","irl","lmao","pov","tbh","lmk","ikr","smh","ngl"
     };
 
+    static readonly HashSet<string> ShortEnglish=new(StringComparer.OrdinalIgnoreCase)
+    {
+        "a","i","am","an","as","at","be","by","do","go","he","hi","if","in","is","it","me","my","no",
+        "of","on","or","so","to","up","us","we","ok","im","id","tv","os","hz","gb","tb","mb",
+        "fhd","vrr","kbm","gbps","mbps","fps","gsync"
+    };
+    static readonly HashSet<string> DistinctShortKeys=new(StringComparer.OrdinalIgnoreCase)
+        {"my","to","hi","so","be","or","on","as"};
+    static readonly HashSet<string> Contractions=new(StringComparer.OrdinalIgnoreCase)
+    {
+        "i'm","i've","i'll","i'd","don't","didn't","doesn't","can't","won't","isn't","aren't","it's",
+        "that's","what's","there's","you're","you've","we're","we've","they're","they've","let's",
+        "i’m","i’ve","i’ll","i’d","what’s","it’s"
+    };
+    static bool EnglishWord(string word)=>ShortEnglish.Contains(word) || EnglishAbbreviations.Contains(word)
+        || Ranks[En].ContainsKey(word) || Contractions.Contains(word);
+    static bool EnglishBefore(string suffix,int start)
+    {
+        if(start<2 || suffix[start-1]!=' ') return false;
+        int i=start-1;
+        while(i>0 && char.IsAsciiLetter(suffix[i-1])) i--;
+        return i<start-1 && (i==0 || char.IsWhiteSpace(suffix[i-1])) && EnglishWord(suffix[i..(start-1)]);
+    }
+
+    static Correction? EnglishTyping(string word,int lang,string suffix,int start)
+    {
+        if(word.Length is <2 or >24 || !char.IsLetter(word[0])) return null;
+        if(word.Length>3 && word[^1] is not ('б' or 'ю' or 'Ж' or '!' or 'Б' or 'Ю') &&
+            word.AsSpan().IndexOfAny("эє’ЭЄ")<0) return null;
+        bool known=Ranks[Ru].ContainsKey(word) || Ranks[Uk].ContainsKey(word);
+        if(word[^1]=='!' && !Ranks[lang].ContainsKey(word[..^1]) &&
+            Map(word[..^1],lang,En) is string greeting && EnglishWord(greeting))
+            return new(greeting+"! ",En);
+        if(word.Contains('’') && Map(word.Replace('’',lang==Ru?'э':'є'),lang,En) is string contraction &&
+            Contractions.Contains(contraction)) return new(contraction.Replace('\'','’')+" ",En);
+        string? mapped=Map(word,lang,En);
+        if(mapped==null) return null;
+        if(Contractions.Contains(mapped) && (!known || mapped.StartsWith("I'",StringComparison.Ordinal)))
+            return new(mapped+" ",En);
+        // Some sequences also have a valid Cyrillic reading: шт, ща, рун, еру.
+        if (mapped.Length==2 || mapped.Equals("the",StringComparison.OrdinalIgnoreCase) ||
+            mapped.Equals("hey",StringComparison.OrdinalIgnoreCase))
+        {
+            if(mapped.Length==2 && !ShortEnglish.Contains(mapped)) return null;
+            if ((!known && DistinctShortKeys.Contains(mapped)) || (start==0 && mapped is "Hey" or "The"))
+                return new(mapped+" ",En);
+            if(EnglishBefore(suffix,start)) return new(mapped+" ",En);
+        }
+        if(known || mapped.Length<3 || mapped[^1] is not (',' or '.') && word[^1]!='Ж') return null;
+        string stem=mapped[..^1];
+        if(!EnglishWord(stem) || EnglishWord(mapped)) return null;
+        return new(stem+(word[^1]=='Ж' ? ":" : mapped[^1].ToString())+" ",En);
+    }
+
     static readonly string[] IntroRu = ["кстати","например","наверное","разумеется",
         "между прочим","короче говоря","собственно говоря","к сожалению","по-моему"];
     static readonly string[] IntroUk = ["до речі","наприклад","мабуть","звісно",
@@ -253,6 +307,42 @@ static class Words
         return score>0 ? Ru : Uk;
     }
 
+    static bool TypedUrl(ReadOnlySpan<char> token)=>
+        token.StartsWith("реезЖ..",StringComparison.OrdinalIgnoreCase) ||
+        token.StartsWith("реезыЖ..",StringComparison.OrdinalIgnoreCase) ||
+        token.StartsWith("реезіЖ..",StringComparison.OrdinalIgnoreCase);
+
+    static bool LooksLikeEnglishKeys(string text,int source)
+    {
+        int hits=0;
+        foreach(var token in text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries))
+        {
+            if(TypedUrl(token)) return true;
+            if(token.Length is <2 or >26) continue;
+            var stem=token.Trim('!','?',',','.','(',')','Ж');
+            if(stem.Length<2 || Ranks[source].ContainsKey(stem)) continue;
+            if(Map(stem,source,En)?.TrimEnd('.',',') is string word && EnglishWord(word))
+            {
+                if(word.Length>=5 || ++hits>=2) return true;
+            }
+        }
+        return false;
+    }
+
+    static readonly HashSet<string> Questions=new(StringComparer.OrdinalIgnoreCase)
+        {"how","why","what","where","which","who","when","can","could","do","does","did","is","are",
+         "has","have","should","would","will","any","anyone","anybody","thoughts","worth"};
+    static bool QuestionStart(char[] output,int end)
+    {
+        int i=end-1;
+        while(i>=0 && output[i] is not ('.' or '?' or '!' or '\r' or '\n')) i--;
+        i++;
+        while(i<end && char.IsWhiteSpace(output[i])) i++;
+        int start=i;
+        while(i<end && char.IsAsciiLetter(output[i])) i++;
+        return i>start && Questions.Contains(new string(output,start,i-start));
+    }
+
     public static Correction? Manual(string text,int lang)
     {
         if (text.Length is 0 or >4096) return null;
@@ -283,14 +373,60 @@ static class Words
         int source=latin>cyrillic ? En : text.AsSpan().IndexOfAny("іїєґІЇЄҐ")>=0 ? Uk :
             text.AsSpan().IndexOfAny("ыъэёЫЪЭЁ")>=0 ? Ru : lang==Uk ? Uk : Ru;
         int target=source==En ? ManualCyrillic(text) : En;
+        bool englishKeys=target==En && latin==0 && LooksLikeEnglishKeys(text,source);
+        bool inTypedUrl=false;
         // Use one direction for the entire field, including unknown words.
         for (int i=0;i<text.Length;i++)
         {
             char c=text[i];
-            if (char.IsWhiteSpace(c) || char.IsDigit(c)) continue;
+            if (char.IsWhiteSpace(c)) { inTypedUrl=false; continue; }
+            if (char.IsDigit(c)) continue;
+            // Markdown links may start immediately after a parenthesis.
+            if(englishKeys && c is 'р' or 'Р' && TypedUrl(text.AsSpan(i))) inTypedUrl=true;
+            if(c==')') inTypedUrl=false;
+            if(inTypedUrl && c is '.' or ',' or '?' or '№')
+            {
+                output[i]=c switch { '.'=>'/', ','=>'?', '?'=>'&', _=>'#' };
+                continue;
+            }
             if (c is '.' or ',' or ':' && i>0 && i+1<text.Length &&
                 char.IsDigit(text[i-1]) && char.IsDigit(text[i+1])) continue;
             if (latin>0 && cyrillic>0 && !char.IsLetter(c)) continue;
+            if(englishKeys)
+            {
+                if(c=='№' && i+1<text.Length && char.IsAsciiDigit(text[i+1]))
+                {
+                    output[i]='#';
+                    continue;
+                }
+                if(c==',' && i>0 && !char.IsWhiteSpace(text[i-1]) &&
+                    (i+1==text.Length || char.IsWhiteSpace(text[i+1])) && QuestionStart(output,i))
+                {
+                    output[i]='?';
+                    continue;
+                }
+                if(c==';' && i+1<text.Length && char.IsAsciiDigit(text[i+1]) &&
+                    (i==0 || char.IsWhiteSpace(text[i-1]) || text[i-1] is '(' or '-'))
+                {
+                    output[i]='$';
+                    continue;
+                }
+                // Uppercase Cyrillic on punctuation keys retains the Shift state.
+                int shifted="ХЪЇЖЭЄБЮЁҐ".IndexOf(c);
+                if(shifted>=0)
+                {
+                    output[i]="{}}:\"\"<>~|"[shifted];
+                    continue;
+                }
+                // A literal dot is also the slash key on Cyrillic keyboards.
+                // Keep sentence endings and decimals, restore paths and URLs.
+                if(c=='.' && i>0 && i+1<text.Length &&
+                    char.IsLetterOrDigit(text[i-1]) && char.IsLetterOrDigit(text[i+1]))
+                {
+                    output[i]='/';
+                    continue;
+                }
+            }
             // A final '.' or ',' can be punctuation or a physical key for ю/б.
             if (source==En && c is '.' or ',' && (i+1==text.Length || char.IsWhiteSpace(text[i+1])))
             {
@@ -347,6 +483,13 @@ static class Words
         start=Math.Max(0,suffix.Length-1);
         while (start>0 && !char.IsWhiteSpace(suffix[start-1])) start--;
         var last=Convert(suffix,lang,preferred,hints);
+        // Defer the ambiguous single key until the following word confirms English.
+        if (last?.Language==En && start>=2 && suffix[start-1]==' ' && suffix[start-2]=='Ш' &&
+            (start==2 || char.IsWhiteSpace(suffix[start-3])) && last.Text.Length>=4)
+        {
+            start-=2;
+            return new("I "+last.Text,En);
+        }
         if (suffix.Length<4 || !suffix.EndsWith(' ')) return last;
         if (start<3 || suffix[start-1]!=' ' || (start>3 && !char.IsWhiteSpace(suffix[start-4]))) return last;
         string previous=suffix[(start-3)..(start-1)];
@@ -389,9 +532,16 @@ static class Words
         if (lang==En && word is "b" or "B")
             return new(word=="b" ? "и " : "И ",preferred);
         if (lang==En && Abbreviation(word,preferred) is { } abbreviation) return abbreviation;
+        if (lang==En && word.Length is >0 and <=24)
+        {
+            string plain=word.Trim('\'','"',',','.','!','?',':',';','(',')');
+            if (plain.Length==0 || EnglishWord(plain)) return null;
+        }
         if (lang!=En && EnglishAbbreviation(word,lang) is { } english) return english;
         if (hints && lang==Ru && UkrainianHints.Contains(word))
             return new(Map(word,Ru,Uk)+" ",Uk);
+        if(lang!=En && EnglishTyping(word,lang,suffix,start) is { } typed) return typed;
+        if(lang!=En && word.Equals("рун",StringComparison.OrdinalIgnoreCase)) return null;
         if (lang==Ru && RussianCorrections.TryGetValue(word, out var fixedWord))
         {
             var first = char.IsUpper(word[0]) ? char.ToUpperInvariant(fixedWord[0]) : fixedWord[0];
