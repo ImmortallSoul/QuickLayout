@@ -55,7 +55,7 @@ Settings are stored in `%LOCALAPPDATA%\QuickLayout\`:
 
 For convenient installation, use `Update.ps1` script:
 ```powershell
-powershell.exe -NoProfile -NonInteractive -File "C:\Users\Roman\QuickLayout\Update.ps1"
+powershell.exe -NoProfile -NonInteractive -File .\Update.ps1
 ```
 
 The script itself builds, tests, backs up `app\`, installs new files, verifies SHA-256 and launches the application.
