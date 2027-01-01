@@ -1,120 +1,122 @@
 # QuickLayout
 
-Автоисправление текста, напечатанного в неправильной раскладке клавиатуры (EN/RU/UK), для Windows.
+[**Русский**](./README.ru.md) | [**Українська**](./README.uk.md)
 
-Например: `ghbdtn ` → `привет `, `руддщ ` → `hello `. Работает в системном трее, перехватывает ввод в реальном времени и заменяет слово сразу после пробела.
+Automatic correction of text typed in the wrong keyboard layout (EN/RU/UK) for Windows.
 
-## Возможности
+For example: `ghbdtn ` → `привет `, `руддщ ` → `hello `. Works in the system tray, intercepts input in real time and replaces the word immediately after pressing Space.
 
-- **Автоисправление после пробела** — определяет, что слово набрано в неверной раскладке, и заменяет его, не требуя от пользователя лишних действий.
-- **Поддержка трёх языков** — Английский (`0x409`), Русский (`0x419`), Украинский (`0x422`). Переключение EN ↔ RU ↔ UK.
-- **Ручное преобразование всего поля** — горячая комбинация (по умолчанию `Ctrl + Shift`) переводит весь текст в активном поле ввода.
-- **Режим YouTube Music** — отдельная обработка поисковой строки Chrome с `AutomationId=input`.
-- **Электронная почта** — `Shift + 2` в кириллической раскладке заменяется на `@` (`user.name42"` → `user.name42@`).
-- **Украинские подсказки** — замены `ы` → `і`, `ны` → `ні`, `э` → `є` и другие при работе в русской раскладке.
-- **Исключения** — не работает в играх, IDE (VS Code, IntelliJ, PyCharm и др.), полноэкранных окнах и парольных полях. `OpenCode` и `YouTube Music` явно разрешены.
-- **Трей** — пауза, автозапуск с Windows, выбор сочетания клавиш, тестовое поле.
-- **Локальная работа** — ничего не отправляется в сеть, текст не логируется, пароли не трогаются.
+## Features
 
-## Как это работает
+- **Auto-correction after Space** — detects that a word was typed in the wrong layout and replaces it without requiring extra user actions.
+- **Three languages supported** — English (`0x409`), Russian (`0x419`), Ukrainian (`0x422`). Switching EN ↔ RU ↔ UK.
+- **Manual field conversion** — hotkey combination (default `Ctrl + Shift`) translates the entire text in the active input field.
+- **YouTube Music mode** — separate processing of Chrome search field with `AutomationId=input`.
+- **Email** — `Shift + 2` in Cyrillic layout is replaced with `@` (`user.name42"` → `user.name42@`).
+- **Ukrainian hints** — replacements `ы` → `і`, `ны` → `ні`, `э` → `є` and others when working in Russian layout.
+- **Exclusions** — does not work in games, IDEs (VS Code, IntelliJ, PyCharm, etc.), fullscreen windows, and password fields. `OpenCode` and `YouTube Music` are explicitly allowed.
+- **Tray** — pause, autostart with Windows, hotkey selection, test field.
+- **Local operation** — nothing is sent over the network, text is not logged, passwords are not touched.
 
-1. При нажатии пробела программа читает до 26 символов перед кареткой через UI Automation (`TextPattern`).
-2. Слово сверяется с частотными словарями (~872 тыс. записей для трёх языков).
-3. Если найдено подходящее слово на другой раскладке, отправляется Backspace за исходный хвост, вводится исправленный текст и запрашивается смена раскладки в окне (`WM_INPUTLANGCHANGEREQUEST`).
-4. Перед вводом повторно проверяется фокус, текст и актуальность запроса — ввод не портится при быстром переключении окон.
+## How it works
 
-## Исключения (не исправляет в)
+1. On Space press, the program reads up to 26 characters before the caret via UI Automation (`TextPattern`).
+2. The word is compared against frequency dictionaries (~872k entries for three languages).
+3. If a suitable word on another layout is found, Backspace is sent for the original tail, corrected text is typed, and a keyboard layout change is requested in the window (`WM_INPUTLANGCHANGEREQUEST`).
+4. Before input, focus, text, and request validity are rechecked — input is not corrupted during fast window switching.
 
-- **IDE и редакторы:** VS Code, VSCodium, Cursor, Windsurf, Visual Studio, Rider, IntelliJ, PyCharm, WebStorm, Sublime Text, Notepad++, Zed, Eclipse, NetBeans, Fleet и др.
-- **Игры:** Minecraft, Roblox, CS2, Dota 2, League of Legends, GTA 5, Overwatch, World of Warcraft, Hearthstone, Rust, Apex Legends, Escape from Tarkov, Warframe, Genshin Impact, Cyberpunk 2077, Elden Ring, Terraria, Stardew Valley и многие другие.
-- Полноэкранные окна, парольные поля (`IsPassword`).
-- `opencode-desktop` и `YouTube Music` явно разрешены.
+## Exclusions (does not correct in)
 
-## Настройка
+- **IDEs and editors:** VS Code, VSCodium, Cursor, Windsurf, Visual Studio, Rider, IntelliJ, PyCharm, WebStorm, Sublime Text, Notepad++, Zed, Eclipse, NetBeans, Fleet, etc.
+- **Games:** Minecraft, Roblox, CS2, Dota 2, League of Legends, GTA 5, Overwatch, World of Warcraft, Hearthstone, Rust, Apex Legends, Escape from Tarkov, Warframe, Genshin Impact, Cyberpunk 2077, Elden Ring, Terraria, Stardew Valley and many others.
+- Fullscreen windows, password fields (`IsPassword`).
+- `opencode-desktop` and `YouTube Music` are explicitly allowed.
 
-Панель настроек открывается левым кликом по значку в трее:
+## Settings
 
-- Пауза / продолжение работы
-- Включение/выключение украинских подсказок
-- Выбор сочетания для ручного переключения: `Ctrl + Shift`, `Alt + Shift`, `Ctrl + Alt`, `Отключено`
-- Тестовое поле для проверки ввода
-- Автозапуск с Windows (реестр `HKCU\...Run`)
+Settings panel opens with left click on the tray icon:
 
-Настройки хранятся в `%LOCALAPPDATA%\QuickLayout\`:
-- `shortcut.txt` — выбранное сочетание клавиш
-- `disable-uk-hints` — если файл существует, украинские подсказки отключены
+- Pause / resume
+- Enable/disable Ukrainian hints
+- Hotkey selection for manual switching: `Ctrl + Shift`, `Alt + Shift`, `Ctrl + Alt`, `Disabled`
+- Test field for checking input
+- Autostart with Windows (registry `HKCU\...Run`)
 
-## Установка
+Settings are stored in `%LOCALAPPDATA%\QuickLayout\`:
+- `shortcut.txt` — selected hotkey combination
+- `disable-uk-hints` — if this file exists, Ukrainian hints are disabled
 
-1. Соберите проект: `dotnet publish QuickLayout.csproj -c Release -o .\staging`
-2. Запустите `--test` и `--ui-test` на собранной версии (должны вернуть код `0`).
-3. Скопируйте `staging\QuickLayout.*` в `app\` (только исполняемые файлы и метаданные, не трогая `custom.txt`).
-4. Запустите `app\QuickLayout.exe`.
+## Installation
 
-Для удобной установки используется скрипт `Update.ps1`:
+1. Build the project: `dotnet publish QuickLayout.csproj -c Release -o .\staging`
+2. Run `--test` and `--ui-test` on the built version (must return code `0`).
+3. Copy `staging\QuickLayout.*` to `app\` (only executable files and metadata, do not touch `custom.txt`).
+4. Run `app\QuickLayout.exe`.
+
+For convenient installation, use `Update.ps1` script:
 ```powershell
 powershell.exe -NoProfile -NonInteractive -File "C:\Users\Roman\QuickLayout\Update.ps1"
 ```
 
-Скрипт самостоятельно собирает, тестирует, делает бэкап `app\`, устанавливает новые файлы, проверяет SHA-256 и запускает приложение.
+The script itself builds, tests, backs up `app\`, installs new files, verifies SHA-256 and launches the application.
 
-## Сборка
+## Build
 
-Требуется .NET SDK 10.0.401 и .NET Desktop Runtime.
+Requires .NET SDK 10.0.401 and .NET Desktop Runtime.
 
 ```powershell
 dotnet publish .\QuickLayout.csproj -c Release -o .\staging
 ```
 
-## Тестирование
+## Testing
 
 ```powershell
-# Встроенные проверки (должен быть код 0)
+# Built-in checks (must return code 0)
 staging\QuickLayout.exe --test
 app\QuickLayout.exe --test
 
-# Тест интерфейса (должен быть код 0)
+# Interface test (must return code 0)
 staging\QuickLayout.exe --ui-test
 app\QuickLayout.exe --ui-test
 
-# Тест ввода (требует фокуса, запускать отдельно)
+# Input test (requires focus, run separately)
 staging\QuickLayout.exe --typing-test
 ```
 
-## Безопасность и конфиденциальность
+## Security and privacy
 
-- Текст ввода **не логируется**, пароли, адреса и личные данные не записываются.
-- `app\Data\custom.txt` — личный словарь пользователя. Программа не перезаписывает его при обновлении.
-- Для диагностики используются только синтетические примеры, а не реальный ввод пользователя.
+- Input text is **not logged**, passwords, addresses and personal data are not recorded.
+- `app\Data\custom.txt` — user's personal dictionary. The program does not overwrite it during updates.
+- For diagnostics only synthetic examples are used, not real user input.
 
-## Структура проекта
+## Project structure
 
-| Файл / папка | Назначение |
+| File / folder | Purpose |
 |--------------|------------|
 | `QuickLayout.csproj` | C#, `net10.0-windows`, x64, WinExe, WinForms + WPF |
-| `Program.cs` | Точка входа, трей, хуки, очередь, проверки, автоисправление |
-| `Words.cs` | Словари, таблицы клавиш, выбор языка, исправление, запятые |
-| `Native.cs` | Win32 API: хуки, раскладки клавиатуры, ввод текста |
-| `Exclusions.cs` | Исключения для игр, IDE и других приложений |
-| `ManualShortcut.cs` | Ручное сочетание клавиш для переключения |
-| `Dashboard.cs` | Панель настроек в трее |
-| `Tests.cs` | Встроенные регрессионные тесты |
-| `Update.ps1` | Сборка, тесты, установка и запуск |
-| `Data/*.txt` | Частотные словари (`en`, `ru`, `uk`, `extra`, `tech`, `custom`) |
-| `app/` | Установленная рабочая версия |
-| `staging/` | Промежуточная публикация для проверки |
-| `AGENTS.md` | Правила для агентов (второстепенный документ) |
-| `PROJECT_CONTEXT.md` | Основное описание проекта и история изменений |
+| `Program.cs` | Entry point, tray, hooks, queue, checks, auto-correction |
+| `Words.cs` | Dictionaries, keyboard tables, language selection, correction, commas |
+| `Native.cs` | Win32 API: hooks, keyboard layouts, text input |
+| `Exclusions.cs` | Exclusions for games, IDEs and other applications |
+| `ManualShortcut.cs` | Hotkey combination for manual switching |
+| `Dashboard.cs` | Tray settings panel |
+| `Tests.cs` | Built-in regression tests |
+| `Update.ps1` | Build, tests, installation and launch |
+| `Data/*.txt` | Frequency dictionaries (`en`, `ru`, `uk`, `extra`, `tech`, `custom`) |
+| `app/` | Installed working version |
+| `staging/` | Intermediate publication for testing |
+| `AGENTS.md` | Rules for agents (secondary document) |
+| `PROJECT_CONTEXT.md` | Main project description and change history |
 
-## Для агентов и разработчиков
+## For agents and developers
 
-При любой правке кода:
-1. Прочитайте `PROJECT_CONTEXT.md` и `AGENTS.md`.
-2. Внесите изменения, добавьте регрессионный тест в `Tests.cs`.
-3. Соберите в `staging`, прогоните `--test` и `--ui-test`.
-4. Установите через `Update.ps1`, проверьте PID и `Responding=True`.
-5. Обновите `PROJECT_CONTEXT.md` в той же задаче.
+When making code changes:
+1. Read `PROJECT_CONTEXT.md` and `AGENTS.md`.
+2. Make changes, add a regression test in `Tests.cs`.
+3. Build in `staging`, run `--test` and `--ui-test`.
+4. Install via `Update.ps1`, check PID and `Responding=True`.
+5. Update `PROJECT_CONTEXT.md` in the same task.
 
 ---
 
-Лицензия: локальный проект, без фиксированной версии в Git. Перед крупной правкой сохраняйте исходники и бинарники отдельно.
+License: local project, no fixed version in Git. Before major changes, save sources and binaries separately.
