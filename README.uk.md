@@ -55,7 +55,7 @@
 
 Для зручного встановлення використовуйте скрипт `Update.ps1`:
 ```powershell
-powershell.exe -NoProfile -NonInteractive -File "C:\Users\Roman\QuickLayout\Update.ps1"
+powershell.exe -NoProfile -NonInteractive -File .\Update.ps1
 ```
 
 Скрипт самій збирає, тестує, робить бэкап `app\`, встановлює нові файли, перевіряє SHA-256 та запускає додаток.
