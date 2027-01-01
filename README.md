@@ -1,1 +1,120 @@
-# QuickLayout\n\nQuickLayout fixes text typed in the wrong keyboard layout. Works in the Windows system tray. Supports English, Ukrainian and Russian.\n\n## Download\n\n[QuickLayout-Portable-win-x64.zip (71 MB)](https://github.com/ImmortallSoul/QuickLayout/releases/latest)\n\nExtract the archive to any folder and run `QuickLayout.exe`. .NET installation and administrator rights are not required.\n\n## How to use\n\n- Type `ghbdtn` and press Space — you get «привет». Type `ghbdsn` for «привіт».\n- **Ctrl+Shift** switches the whole field between Latin and Cyrillic. If a word fits both languages, Ukrainian is chosen.\n- You can change or disable the shortcut in settings (click the tray icon).\n- Add your own words to `Data/custom.txt` in UTF-8, one word per line: `uk привіт`, `ru привет`, `en hello`. Restart the program after changes.\n- To update, extract the new archive separately and move the `Settings` folder and `Data/custom.txt` file.\n\n## What else it does\n\n- Fixes a word after Space if it was typed in the wrong layout.\n- Preserves case, spaces, line breaks, digits and neighboring characters.\n- Does not work in games and IDEs, except OpenCode and YouTube Music.\n- Does not save typing history and does not send text anywhere.\n\n## License\n\nDictionaries adapted from [FrequencyWords](https://github.com/hermitdave/FrequencyWords/tree/master/content/2018) (CC BY-SA 4.0). See `Data/CREDITS.txt`.
+# QuickLayout
+
+Автоисправление текста, напечатанного в неправильной раскладке клавиатуры (EN/RU/UK), для Windows.
+
+Например: `ghbdtn ` → `привет `, `руддщ ` → `hello `. Работает в системном трее, перехватывает ввод в реальном времени и заменяет слово сразу после пробела.
+
+## Возможности
+
+- **Автоисправление после пробела** — определяет, что слово набрано в неверной раскладке, и заменяет его, не требуя от пользователя лишних действий.
+- **Поддержка трёх языков** — Английский (`0x409`), Русский (`0x419`), Украинский (`0x422`). Переключение EN ↔ RU ↔ UK.
+- **Ручное преобразование всего поля** — горячая комбинация (по умолчанию `Ctrl + Shift`) переводит весь текст в активном поле ввода.
+- **Режим YouTube Music** — отдельная обработка поисковой строки Chrome с `AutomationId=input`.
+- **Электронная почта** — `Shift + 2` в кириллической раскладке заменяется на `@` (`user.name42"` → `user.name42@`).
+- **Украинские подсказки** — замены `ы` → `і`, `ны` → `ні`, `э` → `є` и другие при работе в русской раскладке.
+- **Исключения** — не работает в играх, IDE (VS Code, IntelliJ, PyCharm и др.), полноэкранных окнах и парольных полях. `OpenCode` и `YouTube Music` явно разрешены.
+- **Трей** — пауза, автозапуск с Windows, выбор сочетания клавиш, тестовое поле.
+- **Локальная работа** — ничего не отправляется в сеть, текст не логируется, пароли не трогаются.
+
+## Как это работает
+
+1. При нажатии пробела программа читает до 26 символов перед кареткой через UI Automation (`TextPattern`).
+2. Слово сверяется с частотными словарями (~872 тыс. записей для трёх языков).
+3. Если найдено подходящее слово на другой раскладке, отправляется Backspace за исходный хвост, вводится исправленный текст и запрашивается смена раскладки в окне (`WM_INPUTLANGCHANGEREQUEST`).
+4. Перед вводом повторно проверяется фокус, текст и актуальность запроса — ввод не портится при быстром переключении окон.
+
+## Исключения (не исправляет в)
+
+- **IDE и редакторы:** VS Code, VSCodium, Cursor, Windsurf, Visual Studio, Rider, IntelliJ, PyCharm, WebStorm, Sublime Text, Notepad++, Zed, Eclipse, NetBeans, Fleet и др.
+- **Игры:** Minecraft, Roblox, CS2, Dota 2, League of Legends, GTA 5, Overwatch, World of Warcraft, Hearthstone, Rust, Apex Legends, Escape from Tarkov, Warframe, Genshin Impact, Cyberpunk 2077, Elden Ring, Terraria, Stardew Valley и многие другие.
+- Полноэкранные окна, парольные поля (`IsPassword`).
+- `opencode-desktop` и `YouTube Music` явно разрешены.
+
+## Настройка
+
+Панель настроек открывается левым кликом по значку в трее:
+
+- Пауза / продолжение работы
+- Включение/выключение украинских подсказок
+- Выбор сочетания для ручного переключения: `Ctrl + Shift`, `Alt + Shift`, `Ctrl + Alt`, `Отключено`
+- Тестовое поле для проверки ввода
+- Автозапуск с Windows (реестр `HKCU\...Run`)
+
+Настройки хранятся в `%LOCALAPPDATA%\QuickLayout\`:
+- `shortcut.txt` — выбранное сочетание клавиш
+- `disable-uk-hints` — если файл существует, украинские подсказки отключены
+
+## Установка
+
+1. Соберите проект: `dotnet publish QuickLayout.csproj -c Release -o .\staging`
+2. Запустите `--test` и `--ui-test` на собранной версии (должны вернуть код `0`).
+3. Скопируйте `staging\QuickLayout.*` в `app\` (только исполняемые файлы и метаданные, не трогая `custom.txt`).
+4. Запустите `app\QuickLayout.exe`.
+
+Для удобной установки используется скрипт `Update.ps1`:
+```powershell
+powershell.exe -NoProfile -NonInteractive -File "C:\Users\Roman\QuickLayout\Update.ps1"
+```
+
+Скрипт самостоятельно собирает, тестирует, делает бэкап `app\`, устанавливает новые файлы, проверяет SHA-256 и запускает приложение.
+
+## Сборка
+
+Требуется .NET SDK 10.0.401 и .NET Desktop Runtime.
+
+```powershell
+dotnet publish .\QuickLayout.csproj -c Release -o .\staging
+```
+
+## Тестирование
+
+```powershell
+# Встроенные проверки (должен быть код 0)
+staging\QuickLayout.exe --test
+app\QuickLayout.exe --test
+
+# Тест интерфейса (должен быть код 0)
+staging\QuickLayout.exe --ui-test
+app\QuickLayout.exe --ui-test
+
+# Тест ввода (требует фокуса, запускать отдельно)
+staging\QuickLayout.exe --typing-test
+```
+
+## Безопасность и конфиденциальность
+
+- Текст ввода **не логируется**, пароли, адреса и личные данные не записываются.
+- `app\Data\custom.txt` — личный словарь пользователя. Программа не перезаписывает его при обновлении.
+- Для диагностики используются только синтетические примеры, а не реальный ввод пользователя.
+
+## Структура проекта
+
+| Файл / папка | Назначение |
+|--------------|------------|
+| `QuickLayout.csproj` | C#, `net10.0-windows`, x64, WinExe, WinForms + WPF |
+| `Program.cs` | Точка входа, трей, хуки, очередь, проверки, автоисправление |
+| `Words.cs` | Словари, таблицы клавиш, выбор языка, исправление, запятые |
+| `Native.cs` | Win32 API: хуки, раскладки клавиатуры, ввод текста |
+| `Exclusions.cs` | Исключения для игр, IDE и других приложений |
+| `ManualShortcut.cs` | Ручное сочетание клавиш для переключения |
+| `Dashboard.cs` | Панель настроек в трее |
+| `Tests.cs` | Встроенные регрессионные тесты |
+| `Update.ps1` | Сборка, тесты, установка и запуск |
+| `Data/*.txt` | Частотные словари (`en`, `ru`, `uk`, `extra`, `tech`, `custom`) |
+| `app/` | Установленная рабочая версия |
+| `staging/` | Промежуточная публикация для проверки |
+| `AGENTS.md` | Правила для агентов (второстепенный документ) |
+| `PROJECT_CONTEXT.md` | Основное описание проекта и история изменений |
+
+## Для агентов и разработчиков
+
+При любой правке кода:
+1. Прочитайте `PROJECT_CONTEXT.md` и `AGENTS.md`.
+2. Внесите изменения, добавьте регрессионный тест в `Tests.cs`.
+3. Соберите в `staging`, прогоните `--test` и `--ui-test`.
+4. Установите через `Update.ps1`, проверьте PID и `Responding=True`.
+5. Обновите `PROJECT_CONTEXT.md` в той же задаче.
+
+---
+
+Лицензия: локальный проект, без фиксированной версии в Git. Перед крупной правкой сохраняйте исходники и бинарники отдельно.
